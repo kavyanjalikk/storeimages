@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Premium Image Uploader</title>
+  <!-- Google Fonts for modern typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+      --card-bg: rgba(30, 41, 59, 0.45);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --primary: #6366f1;
+      --primary-hover: #4f46e5;
+      --primary-glow: rgba(99, 102, 241, 0.35);
+      --success: #10b981;
+      --success-glow: rgba(16, 185, 129, 0.2);
+      --error: #ef4444;
+      --error-glow: rgba(239, 68, 68, 0.2);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Ambient background glow elements */
+    .orb-1 {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%);
+      top: -100px;
+      left: -100px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .orb-2 {
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(168, 85, 247, 0.1) 0%, rgba(0,0,0,0) 70%);
+      bottom: -150px;
+      right: -100px;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      z-index: 10;
+    }
+
+    /* Glassmorphic Card */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 40px 32px;
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.15);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    h1 {
+      font-size: 2.25rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+      letter-spacing: -0.025em;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      font-weight: 400;
+    }
+
+    /* Drop Zone styling */
+    .drop-zone {
+      position: relative;
+      border: 2px dashed rgba(255, 255, 255, 0.15);
+      border-radius: 18px;
+      padding: 48px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.2);
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, 0.04);
+      box-shadow: 0 0 20px var(--primary-glow);
+    }
+
+    .drop-zone.drag-over {
+      transform: scale(1.02);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      transition: transform 0.3s ease;
+      color: var(--primary);
+    }
+
+    .drop-zone:hover .upload-icon {
+      transform: translateY(-5px);
+    }
+
+    .drop-zone p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .drop-zone p span {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .file-spec {
+      font-size: 0.8rem !important;
+      color: #64748b !important;
+      margin-top: 8px;
+    }
+
+    /* File input hidden */
+    #file-input {
+      display: none;
+    }
+
+    /* Selected File State */
+    .preview-container {
+      display: none;
+      width: 100%;
+      margin-bottom: 24px;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .preview-card {
+      background: rgba(15, 23, 42, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .preview-thumbnail {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .preview-details {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .preview-name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-bottom: 4px;
+    }
+
+    .preview-size {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+
+    .remove-btn:hover {
+      color: var(--error);
+    }
+
+    /* Upload Button */
+    .btn {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 12px var(--primary-glow);
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--primary-glow);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      display: none;
+      width: 20px;
+      height: 20px;
+      border: 3px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s ease infinite;
+    }
+
+    /* Response / Success Card */
+    .success-container {
+      display: none;
+      margin-top: 28px;
+      animation: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .success-divider {
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      margin: 24px 0;
+    }
+
+    .success-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--success);
+      font-weight: 600;
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+    }
+
+    .success-icon {
+      font-size: 20px;
+    }
+
+    .uploaded-image-preview {
+      width: 100%;
+      max-height: 240px;
+      border-radius: 14px;
+      object-fit: contain;
+      background: rgba(0, 0, 0, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      margin-bottom: 16px;
+    }
+
+    .url-container {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      padding: 6px 6px 6px 14px;
+      gap: 10px;
+    }
+
+    .url-text {
+      flex: 1;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      color: white;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .copy-btn {
+      background: var(--primary);
+    }
+
+    .copy-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: rgba(15, 23, 42, 0.9);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 12px 24px;
+      color: white;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast-success {
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .toast-error {
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* Animations */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <div class="orb-1"></div>
+  <div class="orb-2"></div>
+
+  <div class="container">
+    <div class="card">
+      <header>
+        <h1>Upload Image</h1>
+        <p>Upload a PNG, JPEG, JPG, or GIF image securely</p>
+      </header>
+
+      <!-- Drag & Drop Zone -->
+      <div id="drop-zone" class="drop-zone">
+        <div class="upload-icon">📁</div>
+        <p id="drop-zone-text">Drag and drop your image here or <span>browse files</span></p>
+        <p class="file-spec">Supports JPG, JPEG, PNG, GIF up to 5MB</p>
+        <input type="file" id="file-input" accept="image/*">
+      </div>
+
+      <!-- Preview Selected File -->
+      <div id="preview-container" class="preview-container">
+        <div class="preview-card">
+          <img id="preview-thumbnail" class="preview-thumbnail" src="" alt="Selected Image">
+          <div class="preview-details">
+            <div id="preview-name" class="preview-name">image.png</div>
+            <div id="preview-size" class="preview-size">0 KB</div>
+          </div>
+          <button id="remove-btn" class="remove-btn" title="Remove File">✕</button>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <button id="upload-btn" class="btn" disabled>
+        <span id="btn-spinner" class="spinner"></span>
+        <span id="btn-text">Upload to Server</span>
+      </button>
+
+      <!-- Successful Upload Result Area -->
+      <div id="success-container" class="success-container">
+        <hr class="success-divider">
+        <div class="success-header">
+          <span class="success-icon">✓</span>
+          <span>Upload Complete!</span>
+        </div>
+        <img id="uploaded-image-preview" class="uploaded-image-preview" src="" alt="Uploaded Image">
+        <div class="url-container">
+          <span id="url-text" class="url-text">http://localhost:5000/uploads/example.png</span>
+          <div class="action-buttons">
+            <a id="open-link" class="action-btn" href="" target="_blank" title="Open in browser">↗</a>
+            <button id="copy-btn" class="action-btn copy-btn" title="Copy URL">Copy</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toast" class="toast">
+    <span id="toast-icon"></span>
+    <span id="toast-message"></span>
+  </div>
+
+  <script>
+    // Elements
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const previewContainer = document.getElementById('preview-container');
+    const previewThumbnail = document.getElementById('preview-thumbnail');
+    const previewName = document.getElementById('preview-name');
+    const previewSize = document.getElementById('preview-size');
+    const removeBtn = document.getElementById('remove-btn');
+    const uploadBtn = document.getElementById('upload-btn');
+    const btnText = document.getElementById('btn-text');
+    const btnSpinner = document.getElementById('btn-spinner');
+    
+    const successContainer = document.getElementById('success-container');
+    const uploadedImagePreview = document.getElementById('uploaded-image-preview');
+    const urlText = document.getElementById('url-text');
+    const openLink = document.getElementById('open-link');
+    const copyBtn = document.getElementById('copy-btn');
+    
+    const toast = document.getElementById('toast');
+    const toastIcon = document.getElementById('toast-icon');
+    const toastMessage = document.getElementById('toast-message');
+
+    let selectedFile = null;
+
+    // Toast logic
+    function showToast(message, type = 'success') {
+      toastMessage.textContent = message;
+      toastIcon.textContent = type === 'success' ? '✓' : '⚠';
+      toast.className = `toast show ${type === 'success' ? 'toast-success' : 'toast-error'}`;
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3500);
+    }
+
+    // Helper: format file size
+    function formatBytes(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+
+    // Drag & Drop events
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    ['dragleave', 'dragend'].forEach(eventName => {
+      dropZone.addEventListener(eventName, () => {
+        dropZone.classList.remove('drag-over');
+      });
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      
+      if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+        handleFileSelect(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    // Handle File Selection and Show Preview
+    function handleFileSelect(file) {
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select a valid image file (PNG, JPG, GIF)', 'error');
+        return;
+      }
+
+      selectedFile = file;
+      
+      // Update preview UI
+      previewName.textContent = file.name;
+      previewSize.textContent = formatBytes(file.size);
+      
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewThumbnail.src = e.target.result;
+        previewContainer.style.display = 'block';
+        uploadBtn.disabled = false;
+        
+        // Auto scroll to preview
+        previewContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Remove Selected File
+    removeBtn.addEventListener('click', (e) => {
+      e.stopPropagation(); // Avoid triggering dropZone click
+      resetUploadState();
+    });
+
+    function resetUploadState() {
+      selectedFile = null;
+      fileInput.value = '';
+      previewContainer.style.display = 'none';
+      previewThumbnail.src = '';
+      uploadBtn.disabled = true;
+      successContainer.style.display = 'none';
+    }
+
+    // Upload to API
+    uploadBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      // Set Loading UI state
+      uploadBtn.disabled = true;
+      btnSpinner.style.display = 'inline-block';
+      btnText.textContent = 'Uploading...';
+
+      const formData = new FormData();
+      formData.append('image', selectedFile);
+
+      try {
+        const response = await fetch('http://localhost:5000/upload', {
+          method: 'POST',
+          body: formData
+        });
+
+        const result = await response.json();
+
+        if (response.ok && result.success) {
+          // Success
+          showToast('Image uploaded successfully!', 'success');
+          
+          // Display the response data
+          uploadedImagePreview.src = result.imageUrl;
+          urlText.textContent = result.imageUrl;
+          openLink.href = result.imageUrl;
+          
+          successContainer.style.display = 'block';
+          
+          // Auto scroll to results
+          setTimeout(() => {
+            successContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 100);
+        } else {
+          // Server error
+          showToast(result.message || 'Upload failed', 'error');
+        }
+      } catch (error) {
+        // Network error
+        showToast('Server is offline. Please make sure server is running.', 'error');
+        console.error('Error uploading file:', error);
+      } finally {
+        // Reset loading button state
+        uploadBtn.disabled = false;
+        btnSpinner.style.display = 'none';
+        btnText.textContent = 'Upload to Server';
+      }
+    });
+
+    // Copy URL functionality
+    copyBtn.addEventListener('click', () => {
+      const url = urlText.textContent;
+      navigator.clipboard.writeText(url).then(() => {
+        const originalText = copyBtn.textContent;
+        copyBtn.textContent = 'Copied!';
+        copyBtn.style.background = 'var(--success)';
+        showToast('Link copied to clipboard!', 'success');
+        
+        setTimeout(() => {
+          copyBtn.textContent = originalText;
+          copyBtn.style.background = 'var(--primary)';
+        }, 2000);
+      }).catch(err => {
+        showToast('Could not copy link.', 'error');
+        console.error('Failed to copy text: ', err);
+      });
+    });
+  </script>
+</body>
+</html>
